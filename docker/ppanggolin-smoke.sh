@@ -66,7 +66,7 @@ PY
 
 case "$mode" in
   identity)
-    test "$(ppanggolin --version)" = "ppanggolin 2.3.2"
+    test "$(ppanggolin --version)" = "ppanggolin 2.3.3"
     python - <<'PY'
 from importlib.metadata import version
 import bokeh
@@ -85,7 +85,7 @@ import pyroaring
 import scipy
 import tables
 
-assert version("PPanGGOLiN") == "2.3.2"
+assert version("PPanGGOLiN") == "2.3.3"
 assert version("numpy") == "1.26.4"
 assert version("pandas") == "2.3.3"
 assert version("plotly") == "5.24.1"

@@ -1,16 +1,19 @@
-taf-ppanggolin 2.3.2-r1
+taf-ppanggolin 2.3.3-r1
 
 Build, partition and explore prokaryotic pangenomes with PPanGGOLiN.
 Headless CLI with standalone interactive HTML results; no web service.
 
-Quick start:
+Usage:
+  taf-ppanggolin ppanggolin SUBCOMMAND [OPTIONS]
+  Keep input lists and every referenced file under mounted paths.
   taf-ppanggolin -- --help
   taf-ppanggolin -- --version
   taf-ppanggolin ppanggolin all --help
 
 Annotated genomes:
   genomes.tsv: unique genome name and GFF3/GenBank path per tab-separated row.
-  Gzip input is supported.
+  Use GFF3 with embedded sequence or supply a matching --fasta list.
+  Gzip input is supported. Use a new output directory.
   taf-ppanggolin ppanggolin all --anno genomes.tsv --output results --cpu 8
 
 Genome FASTA:
@@ -20,19 +23,27 @@ Genome FASTA:
   Use --kingdom archaea for archaeal genomes. Required rRNA models are built
   into the image; no model download or administrator setup is needed.
 
-Reuse results:
-  taf-ppanggolin ppanggolin info --pangenome results/pangenome.h5
+Key outputs:
+  results/pangenome.h5 holds reusable state. See results/gene_families.tsv
+  for family assignments. Annotation alone writes annotations/pangenome.h5.
+
+Reuse results and inspect metadata:
+  taf-ppanggolin ppanggolin info --pangenome results/pangenome.h5 --log stderr
   taf-ppanggolin ppanggolin draw --pangenome results/pangenome.h5 \
     --output plots --tile_plot --ucurve
   taf-ppanggolin ppanggolin fasta --pangenome results/pangenome.h5 \
     --output sequences --genes all --proteins all
+  taf-ppanggolin ppanggolin utils --default_config info --output defaults.yaml
+  taf-ppanggolin ppanggolin info --metadata --pangenome results/pangenome.h5
+  With info, --log stderr keeps logs separate from the report on stdout.
+  Export to new directories. Import metadata only into a private writable
+  copy and check the exported values before keeping it.
 
 Choose a backend:
   TAFFISH_CONTAINER_BACKEND=docker taf-ppanggolin ppanggolin info --pangenome results/pangenome.h5
   TAFFISH_CONTAINER_BACKEND=podman taf-ppanggolin ppanggolin info --pangenome results/pangenome.h5
   TAFFISH_CONTAINER_BACKEND=apptainer taf-ppanggolin ppanggolin info --pangenome results/pangenome.h5
-  Apptainer needs Linux and a matching native architecture; on macOS use
-  Docker/Podman or run on a Linux host via SSH.
+  Apptainer needs matching Linux hardware. On macOS use Docker or Podman.
 
 Shared read-only pangenome:
   Ask your administrator for the prepared cohort directory. Replace /DATA
@@ -47,7 +58,7 @@ Shared read-only pangenome:
 
 View interactive results:
   Open plots/tile_plot.html, plots/Ushaped_plot.html or
-  results/spot_figures/spot_0.html in your host browser, for every backend.
+  results/spot_figures/spot_0.html (if present) in your host browser.
   These are standalone files; no PPanGGOLiN server or container port starts.
   Wide hotspot plots can be scrolled; use Tab to reach the right toolbar.
   Use a full browser for PNG export if an embedded viewer blocks dialogs.
@@ -55,10 +66,10 @@ View interactive results:
   If local-file policy blocks it, serve on the host:
     python3 -m http.server 8765 --bind 127.0.0.1 --directory plots
   Open http://127.0.0.1:8765/tile_plot.html; stop the host server with Ctrl-C.
-  For a remote host, forward it with: ssh -L 8765:127.0.0.1:8765 HOST
+  For a remote host: ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 HOST
+  Stop the SSH tunnel with Ctrl-C in that terminal.
 
 Paths and command mode:
-  Keep input lists and referenced files under mounted paths.
   Use taf-ppanggolin ppanggolin SUBCOMMAND ...; subcommands are not programs.
   A packaged helper can run directly: taf-ppanggolin mmseqs version
   For spaced paths include literal single quotes:
@@ -72,8 +83,8 @@ Troubleshooting:
   partitioning; very small cohorts are not statistically robust.
 
 Wrapper options:
-  --help: this help; --version: wrapper identity; --compile: compile wrapper.
+  --help: this help; --version: wrapper identity; --compile: preview shell.
   -- --help passes the option to upstream PPanGGOLiN.
   taf-ppanggolin ppanggolin SUBCOMMAND --help shows upstream options.
 
-Documentation: https://ppanggolin.readthedocs.io/en/latest/
+More help: https://github.com/taffish/ppanggolin#readme

@@ -4,9 +4,9 @@ ARG MICROMAMBA_IMAGE=mambaorg/micromamba:1.5.10-bookworm-slim@sha256:e3797091302
 
 FROM ${MICROMAMBA_IMAGE} AS builder
 
-ARG PPANGGOLIN_VERSION=2.3.2
-ARG PPANGGOLIN_COMMIT=8804f27a942417e462085ddf2a7bfbf4c1b0a51f
-ARG PPANGGOLIN_SOURCE_SHA256=52b6359322a85c2765a1524d8087909ebd936fe7211ce67260fd6e61a00ba264
+ARG PPANGGOLIN_VERSION=2.3.3
+ARG PPANGGOLIN_COMMIT=339a4556f5c6955eda2a0e9f1f39235e7fa2d645
+ARG PPANGGOLIN_SOURCE_SHA256=242cc6460e2f04f5f02c3119cd0b9a7198fb8b8dfae47034c06020dba2bf2eec
 ARG TARGETARCH
 
 USER root
@@ -45,6 +45,7 @@ RUN set -eux; \
     cp source/LICENSE.txt /opt/ppanggolin/share/licenses/ppanggolin/LICENSE.txt; \
     cp source/README.md /opt/ppanggolin/share/doc/ppanggolin/README.upstream.md
 
+# Resolve the notice-bearing FreeType package and its runtime in one transaction.
 RUN set -eux; \
     for attempt in 1 2 3; do \
       if micromamba install -y -n base -c conda-forge -c bioconda \
@@ -59,6 +60,7 @@ RUN set -eux; \
           "plotly=5.24.1" \
           "gmpy2=2.2.1" \
           "bokeh=3.3.4" \
+          "freetype=2.15.0" \
           "graph-tool-base=2.98" \
           "mmseqs2=15.6f452" \
           "infernal=1.1.5" \
@@ -74,9 +76,6 @@ RUN set -eux; \
       rm -rf /opt/conda/pkgs/*; \
       sleep 10; \
     done
-
-# Preserve the original notices shipped in the matching FreeType output.
-RUN micromamba install -y -n base -c conda-forge --freeze-installed "freetype=2.14.3"
 
 COPY docker/conda-licenses.py /opt/ppanggolin/build-support/
 
@@ -148,7 +147,7 @@ RUN set -eux; \
 
 FROM ${MICROMAMBA_IMAGE}
 
-ARG PPANGGOLIN_VERSION=2.3.2
+ARG PPANGGOLIN_VERSION=2.3.3
 
 LABEL org.opencontainers.image.title="TAFFISH PPanGGOLiN" \
       org.opencontainers.image.description="PPanGGOLiN pangenome analysis with its complete upstream runtime dependency set" \
@@ -176,8 +175,8 @@ RUN set -eux; \
       /opt/ppanggolin/share/testdata/ppanggolin-smoke-fixtures.py; \
     ln -s /opt/ppanggolin/share/testdata/ppanggolin-smoke.sh /usr/local/bin/ppanggolin-smoke; \
     ln -s /opt/ppanggolin/share/testdata/ppanggolin-smoke-fixtures.py /usr/local/bin/ppanggolin-smoke-fixtures.py; \
-    ppanggolin --version 2>&1 | grep -Fx "ppanggolin ${PPANGGOLIN_VERSION}" >/dev/null; \
-    python -c 'from importlib.metadata import version; import graph_tool, nem_stats, ppanggolin, pyaragorn, gb_io, pyroaring; assert version("PPanGGOLiN") == "2.3.2"; assert graph_tool.__version__.split()[0] == "2.98"'; \
+    ppanggolin --version; \
+    python -c 'import sys, graph_tool, nem_stats, ppanggolin, pyaragorn, gb_io, pyroaring; from importlib.metadata import version; assert version("PPanGGOLiN") == sys.argv[1]' "${PPANGGOLIN_VERSION}"; \
     command -v mmseqs >/dev/null; \
     command -v mafft >/dev/null; \
     command -v aragorn >/dev/null; \

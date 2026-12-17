@@ -1,14 +1,14 @@
 # PPanGGOLiN
 
-`ppanggolin` packages PPanGGOLiN 2.3.2 for TAFFISH.
+`ppanggolin` packages PPanGGOLiN 2.3.3 for TAFFISH.
 
 Package identity:
 
 - name: `ppanggolin`
 - command: `taf-ppanggolin`
 - kind: `tool`
-- version: `2.3.2-r1`
-- image: `ghcr.io/taffish/ppanggolin:2.3.2-r1`
+- version: `2.3.3-r1`
+- image: `ghcr.io/taffish/ppanggolin:2.3.3-r1`
 - TAFFISH packaging license: Apache-2.0
 - upstream license: CeCILL-2.1
 - upstream: <https://github.com/labgem/PPanGGOLiN>
@@ -18,11 +18,15 @@ Package identity:
 PPanGGOLiN constructs and partitions prokaryotic pangenome graphs. This app
 keeps the upstream `ppanggolin` CLI as its default command and packages the
 external programs that the Python code invokes at runtime. The image is built
-from the checksum-verified upstream 2.3.2 source tag without modifying upstream algorithms.
+from the [2.3.3 release](https://github.com/labgem/PPanGGOLiN/releases/tag/2.3.3)
+without modifying upstream algorithms. The source archive is pinned by SHA-256
+in the Dockerfile. Upstream corrected region sequence boundaries, circular
+graph closure and logging of GenBank translation exceptions. Recreate affected
+outputs from their original inputs; changing the image does not repair old files.
 
 ## Scope
 
-This app supports the complete upstream 2.3.2 command tree, including:
+The image includes the upstream 2.3.3 command tree, including:
 
 - annotation, clustering, graph construction, partitioning, and the `workflow`
   and `all` pipelines
@@ -41,7 +45,7 @@ This app does not:
 
 ## Container Contents
 
-- `ppanggolin`: upstream PPanGGOLiN 2.3.2 CLI with 25 analysis commands plus `utils`
+- `ppanggolin`: upstream PPanGGOLiN 2.3.3 CLI with 25 analysis commands plus `utils`
 - `mmseqs`: MMseqs2 15.6f452 for protein-family clustering
 - `mafft`: MAFFT 7.525 for multiple-sequence alignment
 - `aragorn`: Aragorn 1.2.41 retained as a standalone compatibility tool
@@ -49,7 +53,7 @@ This app does not:
 - Python 3.12 with pinned NumPy, pandas, PyTables, Pyrodigal, NetworkX, SciPy,
   Plotly 5.24.1, Bokeh 3.3.4 (upstream requires <3.4), gmpy2, NEM statistics,
   and graph-tool runtime dependencies
-- SHA256-pinned native wheels: gb-io 0.4.0, pyaragorn 0.3.0 (now used for
+- SHA256-pinned native wheels: gb-io 0.4.0, pyaragorn 0.3.0 (used for
   tRNA/tmRNA annotation), and pyroaring 1.1.0
 
 `graph-tool-base` supplies the top-level `Graph` API and `.gt` serialization
@@ -59,12 +63,11 @@ environment. Real `.gt` generation is covered by smoke testing.
 
 ## Installation
 
-After this candidate is published and indexed, install the exact release:
+After indexing, refresh the catalog and install the pinned release:
 
 ```console
 taf update
-taf install ppanggolin
-taf install ppanggolin 2.3.2-r1
+taf install ppanggolin 2.3.3-r1
 ```
 
 ## Usage
@@ -76,7 +79,9 @@ taf-ppanggolin -- --help
 taf-ppanggolin -- --version
 ```
 
-Run a complete analysis from existing GFF3 or GenBank annotations:
+Run from existing GenBank annotations or GFF3 files containing their FASTA
+sequences. For GFF3 without embedded sequences, also supply a matching
+`--fasta fastas.tsv` list. Use the same unique genome names in both lists.
 
 ```sh
 taf-ppanggolin ppanggolin all \
@@ -98,14 +103,32 @@ taf-ppanggolin ppanggolin annotate \
 Continue from an existing PPanGGOLiN HDF5 file:
 
 ```sh
-taf-ppanggolin ppanggolin rgp \
-  --pangenome ppanggolin-results/pangenome.h5
+taf-ppanggolin ppanggolin info --pangenome ppanggolin-results/pangenome.h5
 
 taf-ppanggolin ppanggolin draw \
   --pangenome ppanggolin-results/pangenome.h5 \
   --output plots \
   --tile_plot --ucurve
 ```
+
+### Inspect a saved file
+
+With no section switches, `info` reads the file without changing it and
+prints Status, Content, Parameters and Metadata in that order. Select any
+combination with `--status`, `--content`, `--parameters` and `--metadata`.
+The order stays the same even if you reverse the switches. A file without
+metadata can show `Metadata: null`.
+
+The default log includes the command and file path on stdout. Use
+`--log stderr` to keep the report separate, or `--verbose 0` to suppress
+routine messages. Check the exit status even if some sections appeared.
+The report can contain free text, so avoid parsing the full output as YAML.
+
+The bundled `docs/interface.cwl` includes twelve forms for selected tasks
+and eleven help, version or command-preview entries. Two forms read the
+same file and offer different choices for displaying metadata.
+Use the upstream subcommand help for additional modes. The wrapper's
+`--compile` prints the generated shell command without running the analysis.
 
 ## Command Mode
 
@@ -153,8 +176,35 @@ and data and do not require a PPanGGOLiN service or port. If a browser's local
 file policy blocks the page, serve the output directory with a local HTTP
 server; PPanGGOLiN itself still has no long-running browser backend.
 
-Upstream normally refuses to overwrite a populated output directory. Use its
-`--force` option only when replacing those results is intentional.
+Use an existing writable parent and a new directory name. The illustrated
+commands normally reject an existing directory, even if empty. After a
+failed run, inspect partial files and retry with a new name. Only use
+`--force` on a private working copy if overwriting files is intentional.
+
+### Working with saved files
+
+The table exports read an existing project. Choose a new directory for each.
+`write_pangenome --stats` writes **genomes_statistics.tsv** (plural, despite the
+option help) and `mean_persistent_duplication.tsv`. Skip initial comment lines
+when reading the first table. `write_genomes --table` places a TSV per genome
+under `table/`.
+
+Use `info --metadata` to check stored source names. The import form fixes
+the source to `inventory` and the target to genomes. It modifies the selected
+HDF5 file **in place**. Use a private copy, never the shared original. Supply a
+tab-separated file with a `genomes` column matching existing identifiers and
+at least one value column. If the form flags the write to an input, review the
+copy before using the CLI. Do not turn on forced replacement to get past a
+duplicate source. Discard a damaged copy and start from the original.
+
+After import, list the sources again, then use `write_metadata` with a fresh
+output directory. Match the identifiers and values in
+`genomes_metadata_from_inventory.tsv` against the input table. An exit code
+or a new directory alone does not confirm a complete export.
+
+The configuration form writes an editable YAML template for `info`.
+Choose a new file, not a directory. The template contains defaults, not
+the input project, and writing it does not run the inspection.
 
 ## Backends and HTML
 
@@ -172,7 +222,11 @@ host browser for every backend. For remote runs, copy HTML to the desktop.
 If local-file policy blocks it, optionally serve on the host using
 `python3 -m http.server 8765 --bind 127.0.0.1 --directory plots` and open
 `http://127.0.0.1:8765/tile_plot.html`. For SSH use
-`ssh -L 8765:127.0.0.1:8765 HOST`. Stop that host server with Ctrl-C.
+`ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 HOST` from your desktop after starting
+the loopback server remotely. This fallback provides no TLS or login. Serve
+only the intended plots. Stop the server and the tunnel with Ctrl-C in each
+terminal.
+
 This optional host server is not a containerized PPanGGOLiN service.
 
 Hotspot plots retain upstream's fixed wide layout: scroll horizontally or
@@ -183,7 +237,6 @@ HTML in a full browser. Plotly's PNG export does not use that prompt.
 Some absent-cell hover values in upstream tile plots display null/NaN;
 this is retained upstream presentation, not an inferred biological value.
 
-Official extras, entry points and visualization documentation were reviewed.
 There is no dedicated upstream desktop/server GUI. Proksee JSON is an
 interchange format for the separate external web viewer, not a bundled
 service. Use of that viewer needs a host browser/network and is outside
@@ -244,6 +297,27 @@ copy. Never make the shared reference writable to run them. Combine per-call
 engine environment options with existing site options rather than discard
 them.
 
+### Working directory and user mapping
+
+The TAFFISH wrapper selects your mounted working directory. When running
+the image directly as a non-root user, set a working directory you can
+traverse and write to, for example a mounted project directory. The base
+working directory `/root` is not accessible to arbitrary UIDs.
+
+On Linux, rootless Podman normally maps container root to the calling user.
+If your site requires `--userns=keep-id`, also select the same UID and GID
+explicitly. With this image, using only `keep-id` can prevent the inherited
+Micromamba launcher from reading the user's private configuration. For
+example, when no other per-call options are required:
+
+```sh
+TAFFISH_PODMAN_RUN_ARGS="--userns=keep-id --user $(id -u):$(id -g)" \
+  TAFFISH_CONTAINER_BACKEND=podman taf-ppanggolin -- --version
+```
+
+Include required site options and read-only binds in the same argument
+string. Do not relax home directory permissions.
+
 ### Runtime write map
 
 Installation, bundled models and notices are read-only; bytecode writes are
@@ -298,5 +372,8 @@ their respective licenses.
 For pangenome analyses cite Gautreau G. et al., “PPanGGOLiN: Depicting microbial
 diversity via a partitioned pangenome graph,” *PLOS Computational Biology*
 16(3):e1007732 (2020), <https://doi.org/10.1371/journal.pcbi.1007732>.
+
+Also cite Arnoux J. et al., *JOSS* 11(127):11101 (2026),
+<https://doi.org/10.21105/joss.11101>, for PPanGGOLiN v2.
 
 Upstream documentation: <https://ppanggolin.readthedocs.io/en/latest/>

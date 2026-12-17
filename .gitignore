@@ -3,3 +3,7 @@
 *.lx64fsl
 .DS_Store
 release.md
+/target/*
+!/target/.gitkeep
+__pycache__/
+*.pyc
