@@ -8,6 +8,15 @@ PPanGGOLiN builds and partitions pangenome graphs from prokaryotic genomes and p
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+**PPanGGOLiN 2.3.3** runs as `ppanggolin`. Its operations are subcommands. Name a standalone companion directly after the launcher.
+
+- **Alignment and clustering** — `mafft` 7.525 and `mmseqs` 15.6f452.
+- **Annotation utilities** — `aragorn`, plus `cmscan` and `cmpress` from Infernal 1.1.5.
+
+The image includes the Rfam models and their prebuilt Infernal indexes from this source release.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
