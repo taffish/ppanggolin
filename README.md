@@ -2,9 +2,14 @@
 
 PPanGGOLiN builds and partitions pangenome graphs from prokaryotic genomes and produces interactive visualizations.
 
-> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
+PPanGGOLiN is developed by the [PPanGGOLiN project](https://labgem.genoscope.cns.fr/2023/04/27/ppanggolin/). [TAFFISH](https://taffish.com) maintains this package and its container images.
 
-**TAFFISH Tool** · `ppanggolin` · `2.3.3-r1` · [Upstream](https://labgem.genoscope.cns.fr/2023/04/27/ppanggolin/) · [TAFFISH Hub](https://taffish.github.io/en/apps/ppanggolin/2.3.3-r1/)
+> If you find TAFFISH useful in your research, please [cite our paper](https://doi.org/10.1093/bioinformatics/btag825).
+
+**TAFFISH Tool** · `ppanggolin` · `2.3.3-r1`
+
+📖 **Usage guide** — Explore commands and parameters on [TAFFISH Hub](https://taffish.github.io/en/apps/ppanggolin/2.3.3-r1/).\
+📦 **Container images** — Available on [Docker Hub](https://hub.docker.com/r/taffish/ppanggolin) and [GHCR](https://github.com/taffish/ppanggolin/pkgs/container/ppanggolin).
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
